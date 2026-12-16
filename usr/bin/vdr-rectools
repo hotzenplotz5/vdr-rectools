@@ -70,6 +70,8 @@ BEFEHLE:
     osd-confirm     <yes|no> Bestätigt oder verwirft einen ausstehenden Re-Encode via OSD.
     stop            Beendet laufende Hintergrundprozesse sauber.
     cron            Simuliert den nächtlichen Timer-Aufruf.
+    plex-cleanup    Zeigt alte Plex-Symlinks an (nur lesend).
+    plex-cleanup --apply --backup <Datei>  Entfernt alte Links mit Sicherungsmanifest.
     help, --help    Zeigt diese Hilfe an.
 
 Weitere Informationen finden Sie in der Dokumentation unter /usr/share/doc/vdr-rectools/
@@ -242,6 +244,16 @@ case "$1" in
         fi
         /usr/bin/svdrpsend UPDT >/dev/null 2>&1 || true
         exit "$rc"
+        ;;
+
+    plex-cleanup)
+        if is_running; then
+            echo "vdr-rectools läuft bereits. Bereinigung nicht möglich." >&2
+            exit 1
+        fi
+        shift
+        python3 /usr/share/vdr-rectools/plex_export.py cleanup "$VIDEO_DIR" "$@"
+        exit $?
         ;;
 
     cron)

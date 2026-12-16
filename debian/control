@@ -2,12 +2,12 @@ Source: vdr-rectools
 Section: utils
 Priority: optional
 Maintainer: Holger Schvestka <hotzenplotz5@gmx.de>
-Build-Depends: debhelper-compat (= 13)
+Build-Depends: debhelper-compat (= 13), python3
 Standards-Version: 4.5.0
 
 Package: vdr-rectools-cli
 Architecture: all
-Depends: vdr, ffmpeg, bash (>= 4.0), coreutils, findutils, debconf, bsd-mailx | mailx, subliminal, mediainfo, curl
+Depends: vdr, ffmpeg, python3, bash (>= 4.0), coreutils, findutils, debconf, bsd-mailx | mailx, subliminal, mediainfo, curl
 Conflicts: vdr-reccleaner
 Breaks: vdr-rectools (<< 3.8.4-1)
 Replaces: vdr-reccleaner, vdr-rectools (<< 3.8.4-1)

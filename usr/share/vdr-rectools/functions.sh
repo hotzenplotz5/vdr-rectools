@@ -19,6 +19,9 @@ MAIL_NOTIFY=""
 TELEGRAM_BOT_TOKEN=""
 TELEGRAM_CHAT_ID=""
 AUTO_SUB_DOWNLOAD=1
+# Opt-in; never create Plex aliases inside VDR recording directories.
+PLEX_EXPORT=0
+PLEX_EXPORT_DIR=""
 AUDIO_NORMALIZE=0 # Neu: Audio-Downmix und Normalisierung auf Stereo (Night-Mode)
 ASK_BEFORE_ENCODE=1 # Neu: Fragt per Status-Dashboard nach, bevor re-encodiert wird
 HTML_DASHBOARD=0
@@ -789,18 +792,15 @@ process_folder() {
     fi
 
     local NEW_VDR_FILE="00001.ts"
-    local PLEX_LINK="$CLEAN_NAME.ts"
     if [[ -f "$NEW_VDR_FILE" ]]; then
-        [[ ! -L "$PLEX_LINK" ]] && ln -sf "$NEW_VDR_FILE" "$PLEX_LINK"
-        if [[ -f "00001.srt" && ! -f "${PLEX_LINK%.ts}.srt" ]]; then
-            ln -sf "00001.srt" "${PLEX_LINK%.ts}.srt"
-        elif [[ ! -f "${PLEX_LINK%.ts}.srt" && ! -f ".subtitles_checked" ]]; then
+        # Canonical subtitles are independent of any media-server export.
+        if [[ ! -e "00001.srt" && ! -L "00001.srt" && ! -e ".subtitles_checked" && ! -L ".subtitles_checked" ]]; then
             extract_subtitles "$NEW_VDR_FILE"
-            touch ".subtitles_checked" # Verhindert ewige I/O-Schleifen in künftigen Scans
+            (set -o noclobber; : > ".subtitles_checked") 2>/dev/null || true
         fi
         extract_images "$NEW_VDR_FILE"
-        local NFO_FILE="${PLEX_LINK%.ts}.nfo"
-        if [[ ! -f "$NFO_FILE" && -f "info" ]]; then
+        local NFO_FILE="$CLEAN_NAME.nfo"
+        if [[ ! -e "$NFO_FILE" && ! -L "$NFO_FILE" && -f "info" ]]; then
             local NFO_TITLE=$(grep "^T " info | head -n 1 | cut -c3- | tr -d '\r' | sed 's/&/&amp;/g; s/</&lt;/g; s/>/&gt;/g')
             local NFO_DESC=$(grep "^D " info | cut -c3- | tr -d '\r' | sed 's/|/\n/g; s/&/&amp;/g; s/</&lt;/g; s/>/&gt;/g')
             
@@ -815,9 +815,12 @@ process_folder() {
             fi
         fi
         # Dateirechte für alle vom Skript generierten Hilfsdateien sicherstellen
-        [[ -f "$NFO_FILE" ]] && chown vdr:vdr "$NFO_FILE" 2>/dev/null || true
-        chown vdr:vdr "${PLEX_LINK%.ts}.srt" ".subtitles_checked" 2>/dev/null || true
-        chown -h vdr:vdr "$PLEX_LINK" 2>/dev/null || true
+        [[ -f "$NFO_FILE" && ! -L "$NFO_FILE" ]] && chown vdr:vdr "$NFO_FILE" 2>/dev/null || true
+        [[ -f ".subtitles_checked" && ! -L ".subtitles_checked" ]] && chown vdr:vdr ".subtitles_checked" 2>/dev/null || true
+        if [[ "$PLEX_EXPORT" == 1 ]]; then
+            python3 /usr/share/vdr-rectools/plex_export.py export "$VIDEO_DIR" "$PLEX_EXPORT_DIR" "$PWD" "$CLEAN_NAME" >> "$LOG_FILE" 2>&1 ||
+                echo "[$(date +%T)] WARNUNG: Plex-Export fehlgeschlagen: $PWD" >> "$LOG_FILE"
+        fi
     fi
 }
 

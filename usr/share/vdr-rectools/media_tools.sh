@@ -4,16 +4,21 @@
 # ==============================================================================
 
 extract_subtitles() {
-    # Prüfen, ob überhaupt ein Untertitel-Stream existiert, um nutzlose FFmpeg-Aufrufe zu vermeiden
+    local output="${1%.ts}.srt"
+    # Never overwrite an existing subtitle (including a dangling symlink).
+    [[ ! -e "$output" && ! -L "$output" ]] || return 0
     if ffprobe -v error -select_streams s -show_entries stream=codec_type -of csv=p=0 "$1" 2>/dev/null | grep -q "subtitle"; then
-        ffmpeg -y -i "$1" -an -vn -c:s srt "${1%.ts}.srt" </dev/null >/dev/null 2>&1
-        # Bild-basierte DVB-Untertitel lassen sich nicht in SRT wandeln und erzeugen 0-Byte Dateien. Diese sofort bereinigen.
-        if [[ ! -s "${1%.ts}.srt" ]]; then
-            rm -f "${1%.ts}.srt"
-            echo "[$(date +%T)] INFO: Kein konvertierbarer Text-Untertitel gefunden." >> "${LOG_FILE:-/var/log/vdr-rectools.log}"
+        local tmp
+        tmp=$(mktemp -- "${output}.tmp.XXXXXXXX") || return 1
+        if ffmpeg -y -i "$1" -an -vn -c:s srt -f srt "$tmp" </dev/null >/dev/null 2>&1 && [[ -s "$tmp" ]]; then
+            chmod 0644 "$tmp"
+            chown vdr:vdr "$tmp" 2>/dev/null || true
+            # Atomic publication, without following or replacing an existing name.
+            ln -T -- "$tmp" "$output" 2>/dev/null || true
         else
-            chown vdr:vdr "${1%.ts}.srt" 2>/dev/null || true
+            echo "[$(date +%T)] INFO: Kein konvertierbarer Text-Untertitel gefunden." >> "${LOG_FILE:-/var/log/vdr-rectools.log}"
         fi
+        rm -f -- "$tmp"
     fi
 }
 
