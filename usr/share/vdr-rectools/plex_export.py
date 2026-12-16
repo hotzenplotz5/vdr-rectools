@@ -35,14 +35,17 @@ def export_root(value, root, configured_video):
     return real
 
 
-def ensure_export_directory(root, relative):
+def ensure_export_directory(root, relative, create=True):
     current = root
     for part in relative.parts:
         current = current / part
-        try:
-            current.mkdir()
-        except FileExistsError:
-            pass
+        if create:
+            try:
+                current.mkdir()
+            except FileExistsError:
+                pass
+        elif not current.exists() and not current.is_symlink():
+            return None
         # Do not follow redirected child directories.
         if current.is_symlink() or not current.is_dir():
             raise ValueError(f"Unsafe export directory: {current}")
@@ -68,17 +71,26 @@ def export_recording(video, export, recording, title):
         raise ValueError("Invalid export title")
     # Never offer the first segment of a multi-segment recording as a full movie.
     segments = sorted(p.name for p in rec.iterdir() if re.fullmatch(r"[0-9]{5}\.ts", p.name))
-    if segments != ["00001.ts"] or not (rec / "00001.ts").is_file():
-        print(f"PLEX_EXPORT_SKIPPED {rec}: requires a single TS segment")
-        return
-    target = ensure_export_directory(out, rec.relative_to(root))
-    for source_name, alias_name in (
+    aliases = (
         ("00001.ts", title + ".ts"),
         ("00001.srt", title + ".srt"),
         (title + ".nfo", title + ".nfo"),
         ("poster.jpg", "poster.jpg"),
         ("fanart.jpg", "fanart.jpg"),
-    ):
+    )
+    if segments != ["00001.ts"] or not (rec / "00001.ts").is_file():
+        # A previously exported recording can grow to multiple segments.
+        # Withdraw only our exact aliases; do not create an export directory.
+        target = ensure_export_directory(out, rec.relative_to(root), create=False)
+        if target is not None:
+            for source_name, alias_name in aliases:
+                destination = target / alias_name
+                if destination.is_symlink() and os.readlink(destination) == str(rec / source_name):
+                    destination.unlink()
+        print(f"PLEX_EXPORT_SKIPPED {rec}: requires a single TS segment")
+        return
+    target = ensure_export_directory(out, rec.relative_to(root))
+    for source_name, alias_name in aliases:
         source, destination = rec / source_name, target / alias_name
         if source.is_file():
             safe_link(source, destination)

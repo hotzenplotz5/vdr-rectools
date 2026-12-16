@@ -48,6 +48,12 @@ class PlexTest(unittest.TestCase):
         (self.rec / "00002.ts").unlink()
         self.export()
         self.assertFalse((self.target / "Film [x].srt").is_symlink())
+        unrelated = self.target / "keep.txt"
+        unrelated.write_text("keep")
+        (self.rec / "00002.ts").write_bytes(b"new segment")
+        self.export()
+        self.assertFalse((self.target / "Film [x].ts").is_symlink())
+        self.assertEqual(unrelated.read_text(), "keep")
 
     def test_external_segment_preserved(self):
         (self.rec / "00001.ts").unlink()
