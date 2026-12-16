@@ -208,3 +208,16 @@ Holger Schvestka <hotzenplotz5@gmx.de>
 .BR vdr (1),
 .BR ffmpeg (1),
 .BR systemctl (1)
+.SH PLEX-EXPORT
+.B PLEX_EXPORT=0
+deaktiviert den optionalen Export standardmaessig.
+.B PLEX_EXPORT_DIR
+muss bei aktiviertem Export ein bestehendes separates Verzeichnis ausserhalb des VDR-Baums sein.
+Mehrteilige Aufnahmen werden uebersprungen.
+.TP
+.B plex-cleanup
+Nur lesende Vorschau historischer Plex-Aliase.
+.TP
+.B plex-cleanup --apply --backup FILE
+Entfernt erkannte Aliase mit einem neuen Sicherungsmanifest ausserhalb des VDR-Baums.
+Nur bei inaktivem VDR-Aufnahmebetrieb und inaktiven rectools-Auftraegen verwenden.

@@ -208,3 +208,15 @@ Holger Schvestka <hotzenplotz5@gmx.de>
 .BR vdr (1),
 .BR ffmpeg (1),
 .BR systemctl (1)
+.SH PLEX EXPORT
+.B PLEX_EXPORT=0
+disables optional export by default.
+.B PLEX_EXPORT_DIR
+must be an existing disjoint directory when enabled. Multi-segment recordings are skipped.
+.TP
+.B plex-cleanup
+Read-only preview of historical Plex aliases.
+.TP
+.B plex-cleanup --apply --backup FILE
+Removes recognized aliases with a new backup manifest outside the VDR tree.
+Use only when recording, playback and rectools jobs are idle.

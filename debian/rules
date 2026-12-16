@@ -8,3 +8,12 @@
 override_dh_compress:
 	# Verhindert, dass Shell-Skripte fälschlicherweise komprimiert werden
 	dh_compress -X.sh
+
+# Test the media-export helper without touching any installed VDR.
+override_dh_auto_test:
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	python3 tests/test_plex_export.py
+	bash -n usr/share/vdr-rectools/functions.sh
+	bash -n usr/share/vdr-rectools/media_tools.sh
+	bash -n usr/bin/vdr-rectools
+endif

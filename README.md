@@ -211,3 +211,14 @@ Das Paket installiert Abhängigkeiten wie `vdr`, `ffmpeg`, `mediainfo`, `sublimi
 
 ## 📄 Lizenz & Maintainer
 GPL-3.0+ | Maintainer: **Holger Schvestka** <hotzenplotz5@gmx.de>
+
+
+## Optionaler Plex-/Kodi-Export
+
+Ab dieser Änderung werden keine Plex-Aliase mehr in VDR-Aufnahmeverzeichnissen angelegt. Untertitel bleiben unabhängig davon als 00001.srt erhalten.
+
+In /etc/vdr/vdr-rectools.conf ist PLEX_EXPORT=0 der Standard. Für einen Export PLEX_EXPORT=1 und PLEX_EXPORT_DIR="/srv/plex-export" setzen; das separate Verzeichnis muss vorher mit passenden Schreibrechten angelegt werden und darf weder innerhalb von VIDEO_DIR noch dessen Vorfahr sein. Es darf auch nicht über andere VDR-Verzeichnislinks erreichbar sein. Den Medienserver nur auf den Exportbaum richten. Der Export spiegelt die Aufnahmehierarchie und verlinkt nur Einzel-TS-Aufnahmen; mehrteilige Aufnahmen werden übersprungen. Vorhandene Dateien werden nicht überschrieben. Nach Verschieben, Umbenennen oder Löschen von Aufnahmen können alte Exportlinks verbleiben; diese im separaten Exportbaum manuell bereinigen.
+
+Historische Links bleiben beim Update unverändert. Bei inaktiven Aufnahme-, Wiedergabe- und rectools-Aufträgen zunächst vdr-rectools plex-cleanup ausführen (Vorschau). Zum Entfernen der erkannten Aliase vdr-rectools plex-cleanup --apply --backup /var/tmp/rectools-plex-backup.json ausführen. Die Datei darf nicht existieren und muss außerhalb von VIDEO_DIR liegen. Das JSON enthält die relativen Pfade und Linkziele für eine manuelle Wiederherstellung; Originaldateien bleiben erhalten. Nicht eindeutig erkannte Links sowie innerhalb des gescannten Baums referenzierte Aliase werden übersprungen. Verweise außerhalb des gescannten Baums und verlinkte Unterbäume werden nicht vollständig erfasst. VDR anschließend im Leerlauf neu starten, damit zwischengespeicherte Aufnahmegrößen neu berechnet werden.
+
+Regressionstests: python3 tests/test_plex_export.py.
